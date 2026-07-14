@@ -1,0 +1,50 @@
+project:
+  name: "医疗健康智能分析系统 v3.0"
+  version: "3.0.0"
+
+paths:
+  medical_insurance_dir: "../medical_insurance"
+  brain_tumor_dir: "../brain_tumor_detection/data/raw"
+  output_dir: "./outputs"
+
+insurance:
+  tables:
+    insurance_info: "insurance_info.csv"
+    medical_record: "medical_record.csv"
+    expense_detail: "expense_detail.csv"
+  cleaning:
+    drop_null_keys: true
+    fill_defaults: true
+  desensitize:
+    salt: "medical_insurance_salt_2024"
+    mask_name: true
+    mask_id_card: true
+    hash_ids: true
+
+tumor:
+  classes:
+    - glioma
+    - meningioma
+    - pituitary
+    - notumor
+  class_names_cn:
+    glioma: "胶质瘤"
+    meningioma: "脑膜瘤"
+    pituitary: "垂体瘤"
+    notumor: "无肿瘤"
+  image_size: [224, 224]
+  split:
+    train_ratio: 0.7
+    val_ratio: 0.15
+    test_ratio: 0.15
+
+visualization:
+  figure_dpi: 150
+  font_family: "SimHei"
+  color_palette: ["#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4", "#FFEAA7", "#DDA0DD"]
+  style: "seaborn-v0_8-whitegrid"
+
+logging:
+  level: "INFO"
+  format: "[%(asctime)s] [%(levelname)s] %(message)s"
+  file: "outputs/logs/project.log"
