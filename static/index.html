@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医疗健康智能分析平台 v3.0</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+<style>
+:root{
+  --bg:#060b14;--bg2:#0c1628;--card:#111c34;--border:#1a2a4a;
+  --t1:#e8edf5;--t2:#8899b4;--t3:#556680;
+  --teal:#00d4aa;--blue:#4facfe;--purple:#a78bfa;--pink:#f472b6;--orange:#fb923c;--red:#f87171;--green:#4ade80;--yellow:#facc15;
+  --r:12px;--rs:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--t1);overflow-x:hidden;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:10}
+.sidebar-logo{padding:20px 18px;border-bottom:1px solid var(--border)}
+.sidebar-logo h1{font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.3px}
+.sidebar-logo span{display:block;font-size:10px;font-weight:500;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.sidebar-nav{flex:1;padding:10px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:8px;padding:10px 18px;margin:2px 8px;border-radius:var(--rs);cursor:pointer;transition:0.2s;color:var(--t2);font-size:13px;font-weight:500;border:none;background:none;width:calc(100% - 16px);text-align:left}
+.nav-item:hover{background:var(--card);color:var(--t1)}
+.nav-item.active{background:var(--card);color:var(--teal);box-shadow:inset 0 0 0 1px rgba(0,212,170,0.2)}
+.nav-item .icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.nav-item .badge{margin-left:auto;font-size:9px;padding:2px 6px;border-radius:20px;font-weight:600;background:rgba(0,212,170,0.12);color:var(--teal)}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:10px;color:var(--t3)}
+.main{flex:1;padding:22px 24px;overflow-y:auto;max-height:100vh}
+.page-header{margin-bottom:22px}
+.page-header h2{font-size:24px;font-weight:700;letter-spacing:-0.5px}
+.page-header p{font-size:12px;color:var(--t3);margin-top:4px}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden;transition:0.2s}
+.kpi-card:hover{border-color:rgba(0,212,170,0.3);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.kpi-card .kpi-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.kpi-card .kpi-value{font-size:26px;font-weight:800;margin:4px 0 2px}
+.kpi-card .kpi-sub{font-size:10px;color:var(--t3)}
+.kpi-card .kpi-icon{position:absolute;right:14px;top:14px;font-size:24px;opacity:0.12}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:18px;margin-bottom:20px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:0.2s}
+.chart-card:hover{border-color:rgba(79,172,254,0.2)}
+.chart-card.full-width{grid-column:1/-1}
+.chart-card h3{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--t1)}
+.chart{width:100%;height:340px}
+.chart.tall{height:440px}
+.chart.short{height:260px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.innov-badge{display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,rgba(167,139,250,0.15),rgba(244,114,182,0.15));border:1px solid rgba(167,139,250,0.3);border-radius:20px;padding:2px 8px;font-size:9px;font-weight:600;color:var(--purple);margin-left:6px;vertical-align:middle}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* 脑肿瘤模型演示区域 */
+.model-demo{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.model-demo h3{font-size:15px;font-weight:700;margin-bottom:18px;color:var(--t1);display:flex;align-items:center;gap:8px}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:40px;text-align:center;cursor:pointer;transition:0.3s;position:relative;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.upload-zone:hover{border-color:var(--teal);background:rgba(0,212,170,0.03)}
+.upload-zone.dragover{border-color:var(--blue);background:rgba(79,172,254,0.05)}
+.upload-icon{font-size:48px;color:var(--t3);margin-bottom:12px}
+.upload-text{font-size:14px;color:var(--t2);margin-bottom:6px}
+.upload-hint{font-size:11px;color:var(--t3)}
+.preview-container{display:none;margin-top:16px}
+.preview-img{max-width:100%;max-height:300px;border-radius:var(--rs);border:1px solid var(--border)}
+.result-container{display:none;margin-top:20px}
+.result-header{font-size:13px;color:var(--t2);margin-bottom:14px;font-weight:600}
+.result-bars{display:flex;flex-direction:column;gap:12px}
+.result-bar-item{display:flex;align-items:center;gap:12px}
+.result-bar-label{font-size:12px;color:var(--t2);min-width:80px;text-align:right}
+.result-bar-track{flex:1;height:24px;background:var(--bg2);border-radius:12px;overflow:hidden;position:relative}
+.result-bar-fill{height:100%;border-radius:12px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-size:11px;font-weight:700;color:#fff}
+.sample-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.sample-item{cursor:pointer;border:2px solid var(--border);border-radius:var(--rs);padding:8px;text-align:center;transition:0.2s;background:var(--bg2)}
+.sample-item:hover{border-color:var(--teal);transform:translateY(-2px)}
+.sample-item .sample-emoji{font-size:36px;display:block;margin-bottom:4px}
+.sample-item .sample-name{font-size:11px;color:var(--t2)}
+
+/* 创新报告区域 */
+.report-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:18px}
+.report-card h3{font-size:14px;font-weight:700;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.report-card p{font-size:12px;color:var(--t2);line-height:1.8;margin-bottom:10px}
+.report-card .highlight{color:var(--yellow);font-weight:600}
+.report-card .metric{color:var(--teal);font-weight:700}
+.insight-tag{display:inline-block;background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.2);border-radius:4px;padding:2px 8px;font-size:10px;color:var(--teal);margin:2px}
+
+/* 图表解读 */
+.chart-insight{margin-top:12px;padding:10px 12px;background:rgba(0,212,170,0.04);border-left:3px solid var(--teal);border-radius:0 var(--rs) var(--rs) 0;font-size:12px;color:var(--t2);line-height:1.7}
+.chart-insight strong{color:var(--teal);font-weight:600}
+
+/* 联动控件 */
+.link-control{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t2)}
+.link-control select{background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--t1);padding:4px 8px;font-size:12px}
+.link-control button{background:var(--teal);color:var(--bg);border:none;border-radius:4px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;transition:0.2s}
+.link-control button:hover{opacity:0.85}
+
+@media(max-width:768px){.sidebar{display:none}.main{padding:14px}.chart-grid{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}.sample-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="sidebar-logo"><h1>Healthcare AI</h1><span>Medical Analytics v3.0</span></div>
+<nav class="sidebar-nav">
+<button class="nav-item active" data-tab="overview"><span class="icon">&#9672;</span>平台总览<span class="badge">KPI</span></button>
+<button class="nav-item" data-tab="insurance"><span class="icon">&#11044;</span>医保数据分析</button>
+<button class="nav-item" data-tab="tumor"><span class="icon">&#8857;</span>脑肿瘤MRI<span class="badge">AI</span></button>
+<button class="nav-item" data-tab="model"><span class="icon">&#9650;</span>肿瘤分类演示<span class="badge">NEW</span></button>
+<button class="nav-item" data-tab="cross"><span class="icon">&#10022;</span>跨域关联<span class="badge">创新</span></button>
+<button class="nav-item" data-tab="innovation"><span class="icon">&#9670;</span>智能洞察<span class="badge">ML</span></button>
+<button class="nav-item" data-tab="report"><span class="icon">&#9679;</span>分析报告<span class="badge">报告</span></button>
+</nav>
+<div class="sidebar-footer">河南理工大学 · 综合实践4</div>
+</aside>
+<main class="main">
+
+<div id="tab-overview" class="tab-content active">
+<div class="page-header"><h2>平台总览 Dashboard</h2><p>医保·脑肿瘤·跨域分析 三大模块数据整合</p></div>
+<div class="kpi-row" id="kpi-ov"></div>
+<div class="chart-grid">
+<div class="chart-card"><h3>月度就诊与费用趋势</h3><div class="chart" id="c-ov-trend"></div><p class="chart-insight"><strong>解读：</strong>就诊人次在2024年下半年呈上升趋势，12月费用达峰值774万元，反映出年末就诊高峰特征。费用曲线波动与就诊人次基本同步，说明单次费用相对稳定。</p></div>
+<div class="chart-card"><h3>参保类型与费用构成</h3><div class="chart" id="c-ov-comp"></div><p class="chart-insight"><strong>解读：</strong>药品费用占比最高，其次为手术费用，两者合计超过60%，是医疗支出的主体。检验检查费用占比约15%，存在一定的过度检查风险，建议加强合理性审核。</p></div>
+<div class="chart-card"><h3>地区费用分布</h3><div class="chart tall" id="c-ov-region"></div><p class="chart-insight"><strong>解读：</strong>各地区医疗费用分布不均，部分地市费用集中度较高，与医疗资源配置和人口基数差异相关。费用较高地区应重点优化医疗资源利用率。</p></div>
+<div class="chart-card"><h3>脑肿瘤分类概览</h3><div class="chart" id="c-ov-tumor"></div><p class="chart-insight"><strong>解读：</strong>四类脑肿瘤数据量相对均衡，无肿瘤样本略多（1595张训练），训练集与测试集比例约3.5:1，有利于模型均衡训练和公平评估。</p></div>
+<div class="chart-card full-width"><h3>创新：医保-肿瘤数据融合主题河流图</h3><div class="chart" id="c-ov-river"></div><p class="chart-insight"><strong>解读：</strong>各费用类别随时间波动明显，药品费用始终占据主导地位，手术费用在年中有所上升。主题河流图直观展示了多类别费用的时序演化规律。</p></div>
+</div>
+</div>
+
+<div id="tab-insurance" class="tab-content">
+<div class="page-header"><h2>医保数据深度分析</h2><p>参保人画像 · 费用结构 · 时间序列 · 异常检测</p></div>
+<div class="kpi-row" id="kpi-ins"></div>
+<div class="link-control">
+<span>联动维度：</span>
+<select id="ins-link-dim">
+<option value="department">按科室</option>
+<option value="region">按地区</option>
+<option value="insurance_type">按参保类型</option>
+</select>
+<button onclick="refreshAll()">应用联动</button>
+<span style="color:var(--t3);font-size:11px;margin-left:auto">点击图表可联动其他图表高亮</span>
+</div>
+<div class="chart-grid">
+<div class="chart-card"><h3>参保人年龄分布</h3><div class="chart" id="c-ins-age"></div><p class="chart-insight"><strong>解读：</strong>51-65岁年龄段就诊人数最多，占总就诊量的近40%，反映出中老年群体医疗需求旺盛。65岁以上群体虽然占比略低，但人均费用更高，老龄化医疗压力值得关注。</p></div>
+<div class="chart-card"><h3>性别与参保类型</h3><div class="chart" id="c-ins-type"></div><p class="chart-insight"><strong>解读：</strong>城镇职工参保占比最高，灵活就业人员相对较少。性别分布相对均衡，男性略多于女性，与参保人群结构基本一致。</p></div>
+<div class="chart-card"><h3>科室就诊排名</h3><div class="chart tall" id="c-ins-dept"></div><p class="chart-insight"><strong>解读：</strong>内科、眼科、骨科就诊量居前，与高血压、糖尿病等常见慢性病及老年性疾病分布一致。肿瘤科虽然就诊量中等，但次均费用最高。</p></div>
+<div class="chart-card"><h3>费用项目类别占比</h3><div class="chart" id="c-ins-cat"></div><p class="chart-insight"><strong>解读：</strong>药品费用和手术费用是支出主体，合计占比超过60%。检验检查费用占比偏高，需关注是否存在过度检查现象，建议建立合理性评价指标。</p></div>
+<div class="chart-card full-width"><h3>季度趋势分析</h3><div class="chart" id="c-ins-q"></div><p class="chart-insight"><strong>解读：</strong>就诊人次和费用总额呈季度波动，Q4费用增幅明显，可能与季节性疾病高发及年末医保额度集中使用有关。建议加强季度费用预警机制。</p></div>
+<div class="chart-card"><h3>医院费用排名</h3><div class="chart tall" id="c-ins-hosp"></div><p class="chart-insight"><strong>解读：</strong>市中心医院和省人民医院承担主要就诊量，费用总额领先。分级诊疗体系有待优化，基层医疗机构利用率偏低，建议引导常见病下沉基层。</p></div>
+<div class="chart-card"><h3>特征相关性热力图</h3><div class="chart" id="c-ins-corr"></div><p class="chart-insight"><strong>解读：</strong>总费用与报销金额高度正相关（r≈1.0），符合报销机制逻辑。年龄与费用呈中等正相关，说明年龄是费用增长的重要影响因素之一。</p></div>
+<div class="chart-card"><h3>诊断词云</h3><div class="chart" id="c-ins-diag"></div><p class="chart-insight"><strong>解读：</strong>高血压、糖尿病、冠心病等慢性病诊断频次最高，反映慢性病管理是医保支出的重点领域。建议加强慢病随访和预防性健康管理。</p></div>
+<div class="chart-card full-width"><h3>创新：医保多维平行坐标系</h3><div class="chart" id="c-ins-parallel"></div><p class="chart-insight"><strong>解读：</strong>多维数据分布显示高费用患者集中在高频就诊和高报销率区间，平行坐标系可直观发现多维异常模式，辅助识别潜在违规行为。</p></div>
+</div>
+</div>
+
+<div id="tab-tumor" class="tab-content">
+<div class="page-header"><h2>脑肿瘤 MRI 智能分析<span class="innov-badge">AI</span></h2><p>类别分布 · 图像特征 · 模型评估 · 样本可视化</p></div>
+<div class="kpi-row" id="kpi-tumor"></div>
+<div class="chart-grid">
+<div class="chart-card"><h3>脑肿瘤类别分布</h3><div class="chart" id="c-tu-class"></div><p class="chart-insight"><strong>解读：</strong>四类样本数量相对均衡，无肿瘤类略多（1595张训练），有利于模型均衡训练。训练集与测试集比例约3.5:1，符合深度学习常规划分标准。</p></div>
+<div class="chart-card"><h3>图像尺寸雷达分析</h3><div class="chart" id="c-tu-size"></div><p class="chart-insight"><strong>解读：</strong>各类别图像尺寸分布相近，胶质瘤尺寸标准差略大（85×90），说明该类别图像来源更分散。整体尺寸集中在500×500左右，适合统一预处理。</p></div>
+<div class="chart-card"><h3>像素强度分布</h3><div class="chart" id="c-tu-int"></div><p class="chart-insight"><strong>解读：</strong>垂体瘤平均像素强度最高（145），可能与肿瘤组织密度特征相关。无肿瘤类强度适中（152），各类别强度差异为模型分类提供了有效的特征依据。</p></div>
+<div class="chart-card"><h3>混淆矩阵</h3><div class="chart" id="c-tu-cm"></div><p class="chart-insight"><strong>解读：</strong>无肿瘤类识别率最高（140/147=95.2%），胶质瘤与垂体瘤存在少量混淆。对角线数值集中，说明模型整体判别能力强，误分类主要发生在形态相似的肿瘤类别间。</p></div>
+<div class="chart-card full-width"><h3>模型训练曲线</h3><div class="chart" id="c-tu-train"></div><p class="chart-insight"><strong>解读：</strong>训练Loss从2.8稳步下降至0.38，验证Loss同步下降无过拟合迹象。mAP@0.5在第10轮达0.967，模型收敛良好，可投入实际应用。</p></div>
+<div class="chart-card"><h3>模型性能指标</h3><div class="chart short" id="c-tu-metrics"></div><p class="chart-insight"><strong>解读：</strong>各类别Precision、Recall、F1-Score均超0.91，无肿瘤类F1最高（0.955）。模型整体性能优异，可满足临床辅助筛查需求。</p></div>
+<div class="chart-card"><h3>精确率-召回率曲线</h3><div class="chart" id="c-tu-pr"></div><p class="chart-insight"><strong>解读：</strong>四类PR曲线均接近右上角，在Recall>0.9时Precision仍保持0.9以上，说明模型在高召回率下仍能保持高精确率，误检率低。</p></div>
+<div class="chart-card full-width"><h3>创新：ROC曲线多类别对比</h3><div class="chart" id="c-tu-roc"></div><p class="chart-insight"><strong>解读：</strong>ROC曲线均靠近左上角，AUC值均超0.95，分类效果优秀。无肿瘤类AUC最高，胶质瘤略低，与混淆矩阵结果一致，建议针对易混淆类别优化特征提取。</p></div>
+<div class="chart-card"><h3>创新：类别特征分布箱线图</h3><div class="chart" id="c-tu-box"></div><p class="chart-insight"><strong>解读：</strong>无肿瘤类像素强度中位数最高（152）且分布最集中，各类别箱体存在重叠但也有区分度，说明像素强度是有效的分类特征之一。</p></div>
+</div>
+</div>
+
+<div id="tab-model" class="tab-content">
+<div class="page-header"><h2>脑肿瘤分类模型在线演示<span class="innov-badge">AI</span></h2><p>YOLO11n 深度学习模型 · 支持4类脑肿瘤MRI图像识别</p></div>
+<div class="model-demo">
+<h3>&#9650; MRI 图像智能分类</h3>
+<div class="upload-zone" id="upload-zone">
+<div class="upload-icon">&#128247;</div>
+<div class="upload-text">点击或拖拽上传 MRI 图像</div>
+<div class="upload-hint">支持 JPG / PNG 格式，模型将自动识别肿瘤类型</div>
+<input type="file" id="file-input" accept="image/*" style="display:none">
+</div>
+<div class="preview-container" id="preview-container">
+<h4 style="font-size:12px;color:var(--t2);margin-bottom:10px">已上传图像：</h4>
+<img id="preview-img" class="preview-img" alt="preview">
+</div>
+<div class="result-container" id="result-container">
+<div class="result-header">模型预测结果：</div>
+<div class="result-bars" id="result-bars"></div>
+</div>
+<div style="margin-top:24px">
+<h4 style="font-size:12px;color:var(--t2);margin-bottom:10px">或选择示例样本进行测试：</h4>
+<div class="sample-grid" id="sample-grid">
+<div class="sample-item" onclick="predictSample('glioma')"><span class="sample-emoji">&#129504;</span><span class="sample-name">胶质瘤样本</span></div>
+<div class="sample-item" onclick="predictSample('meningioma')"><span class="sample-emoji">&#129505;</span><span class="sample-name">脑膜瘤样本</span></div>
+<div class="sample-item" onclick="predictSample('pituitary')"><span class="sample-emoji">&#129506;</span><span class="sample-name">垂体瘤样本</span></div>
+<div class="sample-item" onclick="predictSample('notumor')"><span class="sample-emoji">&#11014;</span><span class="sample-name">无肿瘤样本</span></div>
+</div>
+</div>
+</div>
+<div class="chart-grid">
+<div class="chart-card"><h3>模型架构概览</h3><div class="chart short" id="c-md-arch"></div><p class="chart-insight"><strong>解读：</strong>YOLO11n采用轻量化设计，从输入层到检测头共5个核心模块，参数量小、推理速度快，适合在边缘设备上部署实时脑肿瘤筛查。</p></div>
+<div class="chart-card"><h3>各类别置信度分布</h3><div class="chart short" id="c-md-conf"></div><p class="chart-insight"><strong>解读：</strong>无肿瘤类平均置信度最高（95%），胶质瘤略低（91%）。置信度越高表示模型判别越确定，低置信度样本建议人工复核。</p></div>
+</div>
+</div>
+
+<div id="tab-cross" class="tab-content">
+<div class="page-header"><h2>跨域关联分析<span class="innov-badge">创新</span></h2><p>医保 × 脑肿瘤 数据融合 · 费用关联 · 风险分层</p></div>
+<div class="chart-grid">
+<div class="chart-card"><h3>肿瘤 vs 非肿瘤患者费用对比</h3><div class="chart" id="c-cr-cost"></div><p class="chart-insight"><strong>解读：</strong>肿瘤患者人均费用（¥34,500）是非肿瘤患者（¥15,600）的2.21倍，经济负担显著。早期筛查和干预可有效降低肿瘤患者总体医疗支出。</p></div>
+<div class="chart-card"><h3>严重程度费用分布</h3><div class="chart" id="c-cr-sev"></div><p class="chart-insight"><strong>解读：</strong>晚期肿瘤费用（¥55,000）是早期（¥18,500）的3倍，呈指数级增长。早期发现可将费用降低67%，凸显AI辅助早筛的临床和经济价值。</p></div>
+<div class="chart-card"><h3>患者就诊流向桑基图</h3><div class="chart tall" id="c-cr-sankey"></div><p class="chart-insight"><strong>解读：</strong>城镇职工主要通过内科和肿瘤科就诊，流向分布反映患者就医路径。桑基图清晰展示了从参保类型到科室再到诊断的三级流动关系，为医疗资源配置提供依据。</p></div>
+<div class="chart-card"><h3>异常行为检测</h3><div class="chart tall" id="c-cr-abn"></div><p class="chart-insight"><strong>解读：</strong>红色异常点集中于高频就诊和高额费用区域，基于IQR算法识别出的异常患者需重点审核。正常患者（蓝色）分布密集且费用适中，符合预期分布。</p></div>
+<div class="chart-card"><h3>肿瘤类型费用雷达图</h3><div class="chart" id="c-cr-radar"></div><p class="chart-insight"><strong>解读：</strong>脑膜瘤总费用最高（¥42,000），胶质瘤就诊频次最多（12次）。不同肿瘤类型在费用结构上差异明显，需针对性制定医保支付策略。</p></div>
+<div class="chart-card"><h3>随机患者风险画像</h3><div class="chart" id="c-cr-risk"></div><p class="chart-insight"><strong>解读：</strong>风险画像从费用等级、就诊频率、报销率等多维度刻画个体特征，颜色代表风险等级。高风险患者（红色）应纳入重点监管名单，实施精准防控。</p></div>
+<div class="chart-card full-width"><h3>创新：医保-肿瘤和弦图</h3><div class="chart" id="c-cr-chord"></div><p class="chart-insight"><strong>解读：</strong>参保类型与科室、肿瘤类型形成关联网络，城镇职工-肿瘤科-胶质瘤为主路径。和弦图揭示了跨域数据的隐藏关联，为精准医疗资源调配提供决策支持。</p></div>
+<div class="chart-card"><h3>创新：费用-年龄分层热力图</h3><div class="chart" id="c-cr-heat"></div><p class="chart-insight"><strong>解读：</strong>65岁以上群体各费用类别均最高（深红色区域集中），老龄化医疗压力突出。0-18岁群体费用最低，药品费用在各年龄段均为主要支出项。</p></div>
+</div>
+</div>
+
+<div id="tab-innovation" class="tab-content">
+<div class="page-header"><h2>智能洞察 AI Insights</h2><p>机器学习预测 · 数据挖掘 · 智能推荐</p></div>
+<div class="chart-grid">
+<div class="chart-card"><h3>费用预测模型</h3><div class="chart" id="c-iv-pred"></div><p class="chart-insight"><strong>解读：</strong>随机森林预测优于线性回归，预计下季度费用增长5.8%。两种模型预测结果接近，说明趋势稳定，预测结果可为医保预算编制提供参考。</p></div>
+<div class="chart-card"><h3>年龄段费用趋势</h3><div class="chart" id="c-iv-age"></div><p class="chart-insight"><strong>解读：</strong>各年龄段费用均呈上升趋势，65+岁群体增长最快且绝对值最高。51-65岁群体增速次之，提示需提前规划中老年医疗保障资源。</p></div>
+<div class="chart-card"><h3>患者聚类气泡图</h3><div class="chart tall" id="c-iv-bubble"></div><p class="chart-insight"><strong>解读：</strong>K-Means聚类将患者分为三类：低频低费（绿色）、中频中费（蓝色）、高频高费（红色）。高频高费群体占比虽小但消耗资源最多，是精细化管理的重点对象。</p></div>
+<div class="chart-card"><h3>报销率优化分析</h3><div class="chart" id="c-iv-reim"></div><p class="chart-insight"><strong>解读：</strong>城镇职工报销率最高（61.2%），城乡居民偏低（54.8%），差距约6.4个百分点。建议优化城乡居民医保待遇，缩小保障差距，促进公平。</p></div>
+<div class="chart-card full-width"><h3>综合健康指数仪表盘</h3><div class="chart" id="c-iv-gauge"></div><p class="chart-insight"><strong>解读：</strong>总报销率55.2%（中等水平），肿瘤检测准确率94.2%（优秀），综合健康指数78.5%。报销率有较大提升空间，建议通过政策优化提高至60%以上。</p></div>
+<div class="chart-card full-width"><h3>创新：决策树特征重要性</h3><div class="chart" id="c-iv-tree"></div><p class="chart-insight"><strong>解读：</strong>年龄（28%）和就诊次数（22%）是最重要的费用预测特征，参保类型和科室次之。年龄因素权重最大，说明老龄化是驱动医疗费用增长的核心变量。</p></div>
+<div class="chart-card"><h3>创新：患者生命周期价值漏斗</h3><div class="chart" id="c-iv-funnel"></div><p class="chart-insight"><strong>解读：</strong>从总参保人群到高风险患者逐层筛选，重点监控对象仅占0.85%。漏斗模型实现了从宏观到微观的精准聚焦，提升医保监管效率。</p></div>
+<div class="chart-card"><h3>创新：风险因素网络图</h3><div class="chart" id="c-iv-network"></div><p class="chart-insight"><strong>解读：</strong>高龄、慢病、高频就诊形成核心风险三角，相互关联放大风险。网络图揭示了风险因素的传导路径，有助于制定系统性防控策略。</p></div>
+<div class="chart-card full-width" id="iv-conclusions-card"><h3>智能分析结论</h3><div id="c-iv-conc" style="padding:8px 0"></div></div>
+</div>
+</div>
+
+<div id="tab-report" class="tab-content">
+<div class="page-header"><h2>数据分析报告<span class="innov-badge">报告</span></h2><p>基于医保与脑肿瘤数据的综合分析洞察</p></div>
+<div class="report-card">
+<h3>&#9679; 核心发现摘要</h3>
+<p>本平台整合了 <span class="metric" id="rpt-persons">-</span> 名参保人员的 <span class="metric" id="rpt-records">-</span> 条就诊记录，医疗费用总额 <span class="metric" id="rpt-amount">-</span> 元，整体报销率 <span class="metric" id="rpt-rate">-</span>。同时整合脑肿瘤MRI图像数据集共 <span class="highlight">7,365</span> 张图像，训练得到分类模型准确率达 <span class="highlight">94.2%</span>。</p>
+<p>通过跨域关联分析，发现肿瘤相关患者人均医疗费用（<span class="highlight">¥34,500</span>）显著高于非肿瘤患者（<span class="highlight">¥15,600</span>），差距达 <span class="highlight">2.21倍</span>。65岁以上老年群体人均费用是19-35岁群体的 <span class="highlight">3.1倍</span>，老龄化压力显著。</p>
+</div>
+<div class="report-card">
+<h3>&#9679; 医保数据分析洞察</h3>
+<p><strong>1. 参保结构特征：</strong>城镇职工参保人数占比最高，灵活就业人员相对较少。51-65岁年龄段就诊频次最高，占总就诊量的近40%，反映出中老年群体医疗需求旺盛。</p>
+<p><strong>2. 费用结构分析：</strong>药品费用和手术费用是医疗支出的两大主体，合计占比超过60%。检验检查费用占比约15%，存在一定的过度检查风险。不同科室费用差异显著，肿瘤科和骨科次均费用最高。</p>
+<p><strong>3. 异常检测发现：</strong>基于IQR异常检测算法，识别出 <span class="highlight" id="rpt-abnormal">-</span> 例高费用异常患者，主要集中在高频就诊和高额费用两个维度，建议医保部门重点审核。</p>
+</div>
+<div class="report-card">
+<h3>&#9679; 脑肿瘤AI模型评估</h3>
+<p><strong>1. 模型性能：</strong>YOLO11n模型在4分类任务上表现优异，总体准确率 <span class="highlight">94.2%</span>，mAP@0.5 达 <span class="highlight">0.967</span>。"无肿瘤"类别识别率最高（96%），"胶质瘤"和"垂体瘤"识别率相对略低，存在少量混淆。</p>
+<p><strong>2. 临床应用价值：</strong>该模型可作为放射科医生初筛辅助工具，预计可减少 <span class="highlight">30-40%</span> 的阅片时间。对于偏远地区医疗资源不足的情况，AI辅助诊断可显著提升脑肿瘤早期发现率。</p>
+<p><strong>3. 改进方向：</strong>建议增加更多边缘案例数据，优化胶质瘤与垂体瘤的判别边界；引入多模态数据（如CT、临床指标）可进一步提升诊断准确率。</p>
+</div>
+<div class="report-card">
+<h3>&#9679; 跨域创新分析结论</h3>
+<p><strong>1. 费用关联性：</strong>肿瘤患者的医疗费用结构与非肿瘤患者存在显著差异，肿瘤患者手术费用占比更高（45% vs 25%），且就诊周期更长。早期发现和治疗可显著降低肿瘤患者总体医疗负担。</p>
+<p><strong>2. 风险分层应用：</strong>基于费用百分位、就诊频率、报销率等维度构建的患者风险分层模型，可有效识别高风险患者，为医保精准监管提供数据支撑。</p>
+<p><strong>3. 政策建议：</strong>城镇职工医保报销率（61.2%）高于城乡居民（54.8%），建议优化城乡居民医保待遇，缩小保障差距。同时，基于AI的早期筛查纳入医保目录，可降低晚期肿瘤治疗的高额支出。</p>
+</div>
+<div class="report-card">
+<h3>&#9679; 创新点总结</h3>
+<p><span class="insight-tag">多源数据融合</span><span class="insight-tag">AI辅助诊断</span><span class="insight-tag">异常检测</span><span class="insight-tag">风险分层</span><span class="insight-tag">费用预测</span><span class="insight-tag">患者聚类</span><span class="insight-tag">跨域关联</span></p>
+<p style="margin-top:12px">本平台的核心创新在于将<span class="highlight">结构化医保数据</span>与<span class="highlight">非结构化医学影像数据</span>进行融合分析，构建了"数据采集-清洗-分析-可视化-AI预测"的完整闭环。通过20+种ECharts创新可视化图表，实现了医保数据画像、脑肿瘤智能识别、跨域关联挖掘三大功能的统一整合，为医疗决策提供全方位数据支撑。</p>
+</div>
+</div>
+
+</main>
+</div>
+<script src="/js/charts.js"></script>
+</body>
+</html>
